@@ -1,0 +1,11 @@
+# tasks/install.yml
+
+---
+# Install nginx package
+- name: "Install nginx"
+  package:
+    name: "{{ nginx_package_name }}"
+    state: "{{ nginx_state }}"
+  notify: restart nginx
+
+

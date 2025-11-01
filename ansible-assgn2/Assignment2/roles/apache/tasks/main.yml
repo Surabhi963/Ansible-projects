@@ -1,0 +1,29 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for roles/apache
+- name: Install apache2
+  apt:
+    name: apache2
+    state: present
+    update_cache: yes
+
+- name: Configure Apache to run on port 8080
+  lineinfile:
+    path: /etc/apache2/ports.conf
+    regexp: '^Listen 80'
+    line: 'Listen 8080'
+
+- name: Update default site to port 8080
+  replace:
+    path: /etc/apache2/sites-available/000-default.conf
+    regexp: '(<VirtualHost\s+)\*:80(>)'
+    replace: '\1*:8080\2'
+
+- name: Start and enable apache
+  systemd:
+    name: apache2
+    state: started
+    enabled: yes
+
+
+

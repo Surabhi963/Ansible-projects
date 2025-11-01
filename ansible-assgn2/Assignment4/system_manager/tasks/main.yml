@@ -1,0 +1,120 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for system_manager
+# Update apt cache (for Debian-based systems)
+- name: Ensure package cache updated (apt)
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+  when: ansible_pkg_mgr == 'apt'
+
+# Install required packages
+- name: Install packages
+  package:
+    name: "{{ packages }}"
+    state: present
+
+# Create groups referenced by users
+- name: Create groups referenced by users (if specified)
+  group:
+    name: "{{ item.groups }}"
+    state: present
+  loop: "{{ users | selectattr('groups', 'defined') | list }}"
+  when: users is defined and users | length > 0
+
+# Create system users first
+- name: Manage system users
+  user:
+    name: "{{ item.name }}"
+    uid: "{{ item.uid | default(omit) }}"
+    groups: "{{ item.groups | default(omit) }}"
+    shell: "{{ item.shell | default('/bin/bash') }}"
+    create_home: yes
+    state: "{{ item.state | default('present') }}"
+  loop: "{{ users | default([]) }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+# Add authorized SSH keys for users
+- name: Ensure users' authorized SSH keys are present
+  authorized_key:
+    user: "{{ item.0.name }}"
+    key: "{{ item.1 }}"
+    state: present
+  loop: "{{ users | default([]) | subelements('ssh_authorized_keys', skip_missing=True) }}"
+  when: item.0.ssh_authorized_keys is defined
+
+# Create required directory structures
+- name: Ensure directories exist
+  file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner | default('root') }}"
+    group: "{{ item.group | default('root') }}"
+    mode: "{{ item.mode | default('0755') }}"
+    recurse: "{{ item.recurse | default(false) }}"
+  loop: "{{ directories | default([]) }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+# Prepare Git repo parent directories
+- name: Ensure parent directories for git repos exist
+  file:
+    path: "{{ (item.dest | regex_replace('/[^/]+$','')) }}"
+    state: directory
+    owner: "{{ item.owner | default('root') }}"
+    group: "{{ item.group | default('root') }}"
+    mode: "0755"
+    recurse: true
+  loop: "{{ git_repos | default([]) }}"
+
+#  Clone/update Git repos
+- name: Clone/update git repositories
+  ansible.builtin.git:
+    repo: "{{ item.repo }}"
+    dest: "{{ item.dest }}"
+    version: "{{ item.version | default('HEAD') }}"
+    update: {{ item.update | default(true) }}
+    accept_hostkey: yes
+  loop: "{{ git_repos | default([]) }}"
+  register: git_results
+  loop_control:
+    label: "{{ item.dest }}"
+
+# Set ownership for cloned repos
+- name: Ensure git repo ownership
+  file:
+    path: "{{ item.dest }}"
+    owner: "{{ item.owner | default('root') }}"
+    group: "{{ item.group | default('root') }}"
+    recurse: yes
+  loop: "{{ git_repos | default([]) }}"
+
+# Apply sysctl settings
+- name: Apply sysctl settings
+  sysctl:
+    name: "{{ item.key }}"
+    value: "{{ item.value }}"
+    state: present
+    reload: yes
+  loop: "{{ sysctl_settings | default({}) | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+# Ensure timezone
+- name: Ensure timezone
+  timezone:
+    name: "{{ timezone }}"
+  when: timezone is defined
+
+# Configure sudoers
+- name: Configure sudoers files
+  template:
+    src: sudoers.j2
+    dest: "/etc/sudoers.d/{{ item.name }}"
+    owner: root
+    group: root
+    mode: '0440'
+  loop: "{{ sudoers | default([]) }}"
+  notify: Validate sudoers
+

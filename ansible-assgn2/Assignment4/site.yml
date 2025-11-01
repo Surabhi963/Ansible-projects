@@ -1,0 +1,7 @@
+- hosts: servers
+  become: true
+  vars_files:
+    - group_vars/all.yml      # optional: override defaults centrally
+  roles:
+    - role: system_manager
+

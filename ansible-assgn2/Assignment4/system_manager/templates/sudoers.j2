@@ -1,0 +1,7 @@
+# Managed by Ansible - do not edit
+{% for entry in sudoers %}
+{% for user in entry.users %}
+{{ user }} ALL=(ALL) {% if entry.nopasswd %}NOPASSWD:{% endif %} {{ entry.cmds }}
+{% endfor %}
+{% endfor %}
+

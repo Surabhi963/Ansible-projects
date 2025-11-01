@@ -1,0 +1,10 @@
+---
+- name: Variable Precedence Demo
+  hosts: lab
+  vars:
+    my_class: aws #overriding variable here
+
+  tasks:
+    - name: Print my_class variable
+      debug: 
+        msg: "my_class = {{ my_class }}"

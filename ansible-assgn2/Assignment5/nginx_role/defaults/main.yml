@@ -1,0 +1,28 @@
+#SPDX-License-Identifier: MIT-0
+---
+# defaults file for nginx_role
+# defaults/main.yml
+
+# Package & version control
+nginx_package_name: nginx
+nginx_state: present            # present / absent
+nginx_version: ""               # empty = latest from repo, or e.g. "1.24.0-1" (format depends on distro)
+nginx_use_official_repo: false  # if true, task will add nginx.org repo before install
+nginx_repo_type: stable         # 'stable' or 'mainline' (for official nginx repo)
+
+# Service & runtime
+nginx_user: "{{ 'www-data' if ansible_os_family == 'Debian' else 'nginx' }}"
+nginx_worker_processes: auto
+nginx_worker_connections: 1024
+
+# Site config
+nginx_site_name: default
+nginx_listen_port: 8081
+nginx_server_name: "_"
+nginx_root: "/var/www/{{ nginx_site_name }}/html"
+nginx_index: index.html
+
+# Paths (modifiable)
+nginx_conf_path: /etc/nginx/nginx.conf
+nginx_conf_d_path: /etc/nginx/conf.d
+

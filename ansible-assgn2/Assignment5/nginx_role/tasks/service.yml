@@ -1,0 +1,9 @@
+---
+# tasks/service.yml
+
+- name: "Ensure nginx service is enabled and started"
+  service:
+    name: nginx
+    state: started
+    enabled: yes
+

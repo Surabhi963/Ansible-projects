@@ -1,0 +1,46 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for website_rotate
+# tasks file for website_rotate role
+
+- name: Create website directories
+  file:
+    path: "/var/www/{{ item }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: '0755'
+  loop: "{{ members }}"
+
+- name: Add sample index.html for each member
+  copy:
+    dest: "/var/www/{{ item }}/index.html"
+    content: "<html><body><h1>Welcome to {{ item | capitalize }}'s Website</h1></body></html>"
+    owner: www-data
+    group: www-data
+    mode: '0644'
+  loop: "{{ members }}"
+
+- name: Remove existing /var/www/html if present
+  file:
+    path: /var/www/html
+    state: absent
+
+- name: Ensure /var/www/html points to Tanya by default
+  file:
+    src: "/var/www/tanya"
+    dest: "/var/www/html"
+    state: link
+    force: yes
+
+- name: Setup cron job for website rotation every 2 minutes
+  cron:
+    name: "Rotate websites every 2 minutes"
+    user: root
+    minute: "*/2"
+    job: >
+      bash -c 'current=$(readlink /var/www/html || echo "/var/www/tanya"); 
+      if [[ "$current" == "/var/www/{{ members[0] }}" ]]; then next={{ members[1] }};
+      else next={{ members[0] }}; fi; 
+      ln -sfn /var/www/$next /var/www/html'
+

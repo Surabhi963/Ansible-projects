@@ -1,0 +1,11 @@
+- name: Using Vault in Playbook
+  hosts: localhost
+  vars_files:
+    - secrets.yml   # encrypted vault file
+  tasks:
+    - name: Print username
+      debug:
+        msg: "The username is {{ username }}"
+    - name: Print password
+      debug:
+        msg: "The password is {{ password }}"

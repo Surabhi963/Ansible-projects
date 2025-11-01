@@ -1,0 +1,12 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>{{ nginx_site_name }}</title>
+  </head>
+  <body>
+    <h1>{{ nginx_site_name }} served by {{ ansible_hostname }}</h1>
+    <p>NGINX version (if installed): {{ nginx_version | default('latest from repo') }}</p>
+  </body>
+</html>
+

@@ -1,0 +1,77 @@
+---
+- name: Setup Spring3HibernateApp infra
+  hosts: web
+  become: yes
+  vars:
+    tomcat_version: "7.0.108"
+    tomcat_install_dir: "/opt/tomcat"
+    war_source: "/home/ubuntu/Spring3HibernateApp/target/Spring3HibernateApp.war"
+
+  tasks:
+
+  # 1. Update apt
+  - name: Update apt cache
+    apt:
+      update_cache: yes
+
+  # 2. Install required packages
+  - name: Install MySQL, JDK11, wget, git, maven
+    apt:
+      name: "{{ item }}"
+      state: present
+    loop:
+      - mysql-server
+      - openjdk-11-jdk
+      - wget
+      - git
+      - maven
+      - unzip
+
+  # 3. Create Tomcat directory
+  - name: Create tomcat directory
+    file:
+      path: "{{ tomcat_install_dir }}"
+      state: directory
+
+  # 4. Download Tomcat
+  - name: Download Tomcat
+    get_url:
+      url: "https://archive.apache.org/dist/tomcat/tomcat-7/v{{ tomcat_version }}/bin/apache-tomcat-{{ tomcat_version }}.tar.gz"
+      dest: "/tmp/apache-tomcat-{{ tomcat_version }}.tar.gz"
+
+  # 5. Extract Tomcat
+  - name: Extract Tomcat
+    unarchive:
+      src: "/tmp/apache-tomcat-{{ tomcat_version }}.tar.gz"
+      dest: "{{ tomcat_install_dir }}"
+      remote_src: yes
+
+  # 6. Make Tomcat scripts executable
+  - name: Make Tomcat scripts executable
+    file:
+      path: "{{ tomcat_install_dir }}/apache-tomcat-{{ tomcat_version }}/bin/"
+      mode: "u+x"
+      recurse: yes
+
+  # 7. Clone Spring3HibernateApp repo
+  - name: Clone Spring3HibernateApp repo
+    git:
+      repo: "https://github.com/opstree/spring3hibernate.git"
+      dest: "/home/ubuntu/Spring3HibernateApp"
+
+  # 8. Build WAR using Maven
+  - name: Build WAR file
+    command: mvn clean package
+    args:
+      chdir: "/home/ubuntu/Spring3HibernateApp"
+
+  # 9. Copy WAR file to Tomcat webapps
+  - name: Copy WAR file to Tomcat
+    copy:
+      src: "/home/ubuntu/Spring3HibernateApp/target/Spring3HibernateApp.war"
+      dest: "{{ tomcat_install_dir }}/apache-tomcat-{{ tomcat_version }}/webapps/"
+
+  # 10. Start Tomcat
+  - name: Start Tomcat
+    command: "{{ tomcat_install_dir }}/apache-tomcat-{{ tomcat_version }}/bin/startup.sh"
+

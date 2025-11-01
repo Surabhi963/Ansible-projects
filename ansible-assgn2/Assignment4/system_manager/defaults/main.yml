@@ -1,0 +1,60 @@
+#SPDX-License-Identifier: MIT-0
+---
+# defaults file for system_manager
+# packages to ensure present (package module will pick the right backend)
+packages:
+  - git
+  - curl
+  - htop
+  - unzip
+
+# Users to manage - list of dicts
+# For real secrets (password) use ansible-vault or omit password and use key auth
+users:
+  - name: deploy
+    uid: 2000
+    groups: "sudo"
+    shell: /bin/bash
+    state: present
+    ssh_authorized_keys:
+      - "ssh-rsa AAAA... deploy@example.com"
+    # password: "{{ vault_deploy_password | default(omit) }}"
+
+# Git repos to manage
+git_repos:
+  - repo: "https://github.com/example/app.git"
+    dest: "/opt/apps/app"
+    version: "main"       # branch / tag / commit
+    update: true
+    owner: deploy
+    group: deploy
+
+# Directory structures to ensure (parent dirs, app dirs, logs, etc.)
+directories:
+  - path: /opt/apps
+    owner: root
+    group: root
+    mode: "0755"
+    recurse: true
+
+  - path: /var/log/myapp
+    owner: deploy
+    group: deploy
+    mode: "0755"
+    recurse: true
+
+# Sysctl settings you want enforced
+sysctl_settings:
+  net.ipv4.ip_forward: 1
+  vm.swappiness: 10
+
+# timezone (optional)
+timezone: "Asia/Kolkata"
+
+# list of sudoers entries (each entry becomes a file in /etc/sudoers.d/)
+sudoers:
+  - name: deploy_nopasswd
+    users: ["deploy"]
+    nopasswd: true
+    cmds: "ALL"   # allowed commands or "ALL"
+

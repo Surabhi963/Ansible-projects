@@ -1,0 +1,11 @@
+---
+- hosts: webservers
+  become: yes
+  strategy: linear  # For updating nodes one by one
+
+  roles:
+    - nginx
+    - apache
+    - reverse_proxy
+    - website_rotate
+

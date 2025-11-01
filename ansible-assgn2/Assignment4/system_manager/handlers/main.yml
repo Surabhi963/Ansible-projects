@@ -1,0 +1,15 @@
+#SPDX-License-Identifier: MIT-0
+---
+# handlers file for system_manager
+- name: Validate sudoers
+  command: visudo -cf /etc/sudoers.d/{{ ansible_date_time.epoch }}
+  # we will instead run a safe visudo check on all sudoers; simpler:
+  listen: Validate sudoers
+  # fallback: run visudo on the whole file
+  # Note: if visudo -cf fails it will return non-zero
+- name: restart ssh
+  service:
+    name: sshd
+    state: restarted
+  when: ansible_facts['os_family'] != 'Darwin'
+

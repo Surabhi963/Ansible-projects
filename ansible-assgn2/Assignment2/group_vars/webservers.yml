@@ -1,0 +1,7 @@
+# inventories/group_vars/webservers.yml
+team_name: opstree
+members:
+  - tanya
+  - heena
+nginx_log_limit: 1G
+

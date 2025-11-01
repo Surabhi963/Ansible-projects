@@ -1,0 +1,21 @@
+- name: Create users with groups
+  hosts: lab
+  become: yes
+  tasks:
+    - name: Ensure groups exist
+      group:
+        name: "{{ item }}"
+        state: present
+      loop:
+        - dev
+        - devops
+        - qa
+    - name: Create users and assign to groups
+      user:
+        name: "{{ item.name }}"
+        group: "{{ item.group }}"
+        state: present
+      loop:
+        - { name: "john", group: "dev" }
+        - { name: "joe",  group: "devops" }
+        - { name: "nick", group: "qa" }

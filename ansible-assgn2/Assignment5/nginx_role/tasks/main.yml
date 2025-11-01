@@ -1,0 +1,14 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for nginx_role
+# tasks/main.yml
+
+- name: Include install tasks
+  include_tasks: install.yml
+
+- name: Include configuration tasks
+  include_tasks: configure.yml
+
+- name: Include service tasks
+  include_tasks: service.yml
+
